@@ -1,0 +1,13 @@
+{
+  "name": "core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "@webgpu/types": "catalog:"
+  },
+  "dependencies": {
+    "earcut": "^3.2.5"
+  }
+}

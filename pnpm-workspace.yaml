@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+
+catalog:
+  '@webgpu/types': ^0.1.74
+
+# esbuild's install script is only an optimization, it works without it.
+allowBuilds:
+  esbuild: false

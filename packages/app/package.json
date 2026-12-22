@@ -1,0 +1,21 @@
+{
+  "name": "app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.ts --live-reload",
+    "start": "node src/server.ts",
+    "build": "node src/build.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "core": "workspace:*",
+    "esbuild": "^0.28.2",
+    "hono": "^5.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@webgpu/types": "catalog:"
+  }
+}

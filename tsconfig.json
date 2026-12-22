@@ -1,0 +1,15 @@
+{
+  // Editor support only. Node strips the types from server code and esbuild bundles
+  // the client code. Node only allows erasable syntax (no enums, namespaces, etc).
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  }
+}
