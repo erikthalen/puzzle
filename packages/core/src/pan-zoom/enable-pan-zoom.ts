@@ -1,4 +1,5 @@
 import type { Point } from '../point.ts'
+import { animateView, type ViewAnimation } from './animate-view.ts'
 import { enableDragToPan } from './drag-to-pan.ts'
 import { enableTouch } from './touch.ts'
 import { panBy, zoomAround, type View } from './view.ts'
@@ -24,29 +25,52 @@ export function enablePanZoom(
   const { signal } = abortController
 
   let view = INITIAL_VIEW
+  let animation: ViewAnimation | undefined
+
+  function showView(newView: View) {
+    view = newView
+    onViewChange(view)
+  }
+
+  function stopAnimation() {
+    animation?.stop()
+  }
 
   function onPan(deltaX: number, deltaY: number) {
-    view = panBy(view, deltaX, deltaY)
-    onViewChange(view)
+    stopAnimation()
+    showView(panBy(view, deltaX, deltaY))
   }
 
   function onZoom(fixedPoint: Point, zoomFactor: number) {
-    view = zoomAround(view, fixedPoint, zoomFactor)
-    onViewChange(view)
+    stopAnimation()
+    showView(zoomAround(view, fixedPoint, zoomFactor))
   }
+
+  // Otherwise a grabbed piece would move away from the pointer.
+  element.addEventListener('pointerdown', stopAnimation, { signal })
 
   enableWheel(element, signal, { onPan, onZoom })
   enableDragToPan(element, signal, onPan)
   enableTouch(element, signal, { canPanWithOneFingerFrom, onPan, onZoom })
 
   function resetView() {
-    view = INITIAL_VIEW
-    onViewChange(view)
+    stopAnimation()
+
+    if (prefersReducedMotion()) {
+      showView(INITIAL_VIEW)
+    } else {
+      animation = animateView(view, INITIAL_VIEW, showView)
+    }
   }
 
   function disable() {
+    stopAnimation()
     abortController.abort()
   }
 
   return { resetView, disable }
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }

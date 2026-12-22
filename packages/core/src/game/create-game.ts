@@ -26,12 +26,14 @@ interface GameEvents {
   onChange: () => void
   // Called when a move is complete, including any pieces sliding together.
   onMoveEnd: () => void
+  // Called once, when the last two groups have been connected.
+  onComplete: () => void
 }
 
 export function createGame(
   state: GameState,
   connectDistance: number,
-  { onChange, onMoveEnd }: GameEvents,
+  { onChange, onMoveEnd, onComplete }: GameEvents,
 ): Game {
   let grabbed: GrabbedGroup | undefined
   let currentSlide: Slide | undefined
@@ -100,6 +102,10 @@ export function createGame(
 
       // The larger group may now be close to even more neighbours.
       connectToNeighbours(neighbour)
+
+      if (state.groups.length === 1) {
+        onComplete()
+      }
     })
   }
 

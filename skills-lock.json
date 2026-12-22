@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "erikt-ui": {
+      "commit": "589cb80e6d5895da3c6af1c7b0ba9eca31492c7c",
+      "computedHash": "242543ae6319c43d2d069bb869f50c2a24cb4d391db24634dd92f954d0c3c708",
+      "skillPath": "packages/skill/SKILL.md",
+      "source": "erikthq/ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

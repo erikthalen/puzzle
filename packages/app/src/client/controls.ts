@@ -1,21 +1,26 @@
-import type { Puzzle, SavedGame } from 'core'
+import type { Puzzle } from 'core'
+import { onDialogConfirm } from './confirm-dialog.ts'
+import { hideError, showError } from './error-toast.ts'
+import { removeFocus } from './remove-focus.ts'
 
-const EXPORT_FILE_NAME = 'puzzle.json'
+export function enableControls(puzzle: Puzzle): void {
+  const controls = document.querySelector<HTMLElement>('#controls')!
+  const toolbar = controls.querySelector<HTMLFieldSetElement>('#toolbar')!
+  const newPuzzleDialog =
+    controls.querySelector<HTMLDialogElement>('#new-puzzle-dialog')!
+  const newPuzzleForm =
+    controls.querySelector<HTMLFormElement>('#new-puzzle-form')!
 
-export function enableControls(
-  puzzle: Puzzle,
-  canvas: HTMLCanvasElement,
-): void {
-  const form = document.querySelector<HTMLFormElement>('#debug')!
-  const errorMessage = document.querySelector<HTMLParagraphElement>('#message')!
-
-  const columnsInput = findControl<HTMLInputElement>(form, 'columns')
-  const rowsInput = findControl<HTMLInputElement>(form, 'rows')
-  const pieceCount = findControl<HTMLOutputElement>(form, 'pieceCount')
-  const newPuzzleButton = findControl<HTMLButtonElement>(form, 'newPuzzle')
-  const exportButton = findControl<HTMLButtonElement>(form, 'exportGame')
-  const importButton = findControl<HTMLButtonElement>(form, 'importGame')
-  const fileInput = findControl<HTMLInputElement>(form, 'gameFile')
+  const columnsInput = findControl<HTMLInputElement>(controls, 'columns')
+  const rowsInput = findControl<HTMLInputElement>(controls, 'rows')
+  const pieceCount = findControl<HTMLOutputElement>(controls, 'pieceCount')
+  const centerButton = findControl<HTMLButtonElement>(controls, 'centerCamera')
+  const completedDialog =
+    controls.querySelector<HTMLDialogElement>('#completed-dialog')!
+  const completedPieceCount = findControl<HTMLOutputElement>(
+    controls,
+    'completedPieceCount',
+  )
 
   function showPieceCount() {
     const count = columnsInput.valueAsNumber * rowsInput.valueAsNumber
@@ -29,19 +34,17 @@ export function enableControls(
     showPieceCount()
   }
 
-  async function runAction(action: () => void | Promise<void>) {
-    errorMessage.textContent = ''
+  function runAction(action: () => void) {
+    hideError()
 
     try {
-      await action()
+      action()
     } catch (error) {
-      console.error(error)
-      errorMessage.textContent =
-        error instanceof Error ? error.message : String(error)
+      showError(error)
     }
 
     // Otherwise pressing space to pan would press the focused button again.
-    canvas.focus()
+    removeFocus()
   }
 
   function startNewGame() {
@@ -51,74 +54,26 @@ export function enableControls(
     })
   }
 
-  function exportGame() {
-    downloadGame(puzzle.exportGame())
+  function showCompletedDialog() {
+    const { columns, rows } = puzzle.getGrid()
+    completedPieceCount.textContent = String(columns * rows)
+    completedDialog.showModal()
   }
 
-  async function importGame() {
-    const [file] = fileInput.files ?? []
-    if (!file) {
-      return
-    }
-
-    // Clearing the input makes it possible to choose the same file again.
-    fileInput.value = ''
-    puzzle.importGame(await readGame(file))
-    showCurrentGrid()
-  }
-
-  form.addEventListener('input', showPieceCount)
-  form.addEventListener('submit', (event) => {
-    event.preventDefault()
-    runAction(startNewGame)
-  })
-  exportButton.addEventListener('click', () => runAction(exportGame))
-  importButton.addEventListener('click', () => fileInput.click())
-  fileInput.addEventListener('change', () => runAction(importGame))
-
-  canvas.tabIndex = -1
-  canvas.style.outline = 'none'
-
-  const lockedControls = [
-    columnsInput,
-    rowsInput,
-    newPuzzleButton,
-    exportButton,
-    importButton,
-  ]
-  for (const control of lockedControls) {
-    control.disabled = false
-  }
+  newPuzzleForm.addEventListener('input', showPieceCount)
+  onDialogConfirm(newPuzzleDialog, () => runAction(startNewGame))
+  newPuzzleDialog.addEventListener('close', showCurrentGrid)
+  centerButton.addEventListener('click', () => runAction(puzzle.centerCamera))
+  onDialogConfirm(completedDialog, () => newPuzzleDialog.showModal())
+  puzzle.onComplete(showCompletedDialog)
 
   showCurrentGrid()
+  toolbar.disabled = false
 }
 
 function findControl<Control extends HTMLElement>(
-  form: HTMLFormElement,
+  controls: HTMLElement,
   name: string,
 ): Control {
-  return form.querySelector<Control>(`[name='${name}']`)!
-}
-
-async function readGame(file: File): Promise<unknown> {
-  const text = await file.text()
-
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw new Error('This file is not a saved game')
-  }
-}
-
-function downloadGame(savedGame: SavedGame): void {
-  const file = new Blob([JSON.stringify(savedGame)], {
-    type: 'application/json',
-  })
-  const link = document.createElement('a')
-
-  link.href = URL.createObjectURL(file)
-  link.download = EXPORT_FILE_NAME
-  link.click()
-
-  URL.revokeObjectURL(link.href)
+  return controls.querySelector<Control>(`[name='${name}']`)!
 }

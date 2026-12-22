@@ -1,6 +1,7 @@
 import { html } from 'hono/html'
-import { controls, controlsStyle } from './controls.ts'
+import { controls, errorToast } from './controls.ts'
 import { liveReloadScript } from './live-reload.ts'
+import { loadingSpinner } from './loading-spinner.ts'
 
 interface PageOptions {
   isLiveReloadEnabled: boolean
@@ -13,33 +14,56 @@ export const page = ({ isLiveReloadEnabled }: PageOptions) =>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Puzzle</title>
+        <link rel="stylesheet" href="https://esm.sh/@erikt/ui@0.0.49" />
+        <link
+          rel="icon"
+          type="image/svg+xml"
+          href="public/favicon-black.svg"
+          media="(prefers-color-scheme: light)"
+        />
+        <link
+          rel="icon"
+          type="image/svg+xml"
+          href="public/favicon-white.svg"
+          media="(prefers-color-scheme: dark)"
+        />
+        <link rel="stylesheet" href="ui.css" />
         <style>
-          body {
-            margin: 0;
+          :root {
+            /* --ui-rounded-scale: 0; */
           }
-          canvas {
+
+          html {
+            scrollbar-gutter: auto;
+          }
+          #canvas {
             position: fixed;
             inset: 0;
-            box-sizing: border-box;
             width: 100%;
             height: 100%;
           }
-          #message {
+          #loading {
             position: fixed;
-            bottom: 1rem;
-            left: 1rem;
-            margin: 0;
-            color: #b00020;
-            font: 0.875rem system-ui, sans-serif;
+            top: 50%;
+            left: 50%;
+            translate: -50% -50%;
           }
-          ${controlsStyle}
+          #controls {
+            position: fixed;
+            top: var(--ui-spacing-4);
+            left: var(--ui-spacing-4);
+          }
+          .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            width: 16rem;
+          }
         </style>
         <script type="module" src="client.js"></script>
         ${isLiveReloadEnabled ? liveReloadScript : ''}
       </head>
       <body>
         <canvas id="canvas"></canvas>
-        ${controls}
-        <p id="message" role="alert"></p>
+        ${loadingSpinner} ${controls} ${errorToast}
       </body>
     </html>`

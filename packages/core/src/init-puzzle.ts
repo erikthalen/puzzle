@@ -1,5 +1,6 @@
 import { calculateCamera, convertToImagePoint } from './camera.ts'
 import { connectToGpu } from './connect-to-gpu.ts'
+import { createEvent, type Listener } from './create-event.ts'
 import { createRenderer } from './create-renderer.ts'
 import { createGame, type Game } from './game/create-game.ts'
 import { enablePieceDragging } from './game/enable-piece-dragging.ts'
@@ -23,14 +24,14 @@ import type { Size } from './size.ts'
 // How close pieces must be to connect, compared to the shortest side of a piece.
 const CONNECT_DISTANCE = 0.1
 
-type GameChangeListener = () => void
-
 export interface Puzzle {
   startNewGame: (grid: PuzzleGrid) => void
   exportGame: () => SavedGame
   importGame: (savedGame: unknown) => void
   getGrid: () => PuzzleGrid
-  onGameChange: (listener: GameChangeListener) => void
+  centerCamera: () => void
+  onGameChange: (listener: Listener) => void
+  onComplete: (listener: Listener) => void
 }
 
 interface CurrentGame {
@@ -49,7 +50,8 @@ export async function initPuzzle(
   const gpu = await connectToGpu(canvas)
   const renderer = await createRenderer(gpu, image)
 
-  const gameChangeListeners: GameChangeListener[] = []
+  const gameChange = createEvent()
+  const completion = createEvent()
 
   let current = createCurrentGame(initialGrid)
   let currentView: View = { panX: 0, panY: 0, zoom: 1 }
@@ -74,18 +76,13 @@ export async function initPuzzle(
     const connectDistance = shortestSide * CONNECT_DISTANCE
     const game = createGame(state, connectDistance, {
       onChange: drawOnNextFrame,
-      onMoveEnd: notifyGameChange,
+      onMoveEnd: gameChange.notify,
+      onComplete: completion.notify,
     })
 
     renderer.setMesh(createPieceMesh(pieces))
 
     return { grid: { ...grid }, layoutSize: scrambled.size, state, game }
-  }
-
-  function notifyGameChange() {
-    for (const listener of gameChangeListeners) {
-      listener()
-    }
   }
 
   function draw() {
@@ -143,7 +140,7 @@ export async function initPuzzle(
   function startNewGame(grid: PuzzleGrid) {
     current = createCurrentGame(grid)
     panZoom.resetView()
-    notifyGameChange()
+    gameChange.notify()
   }
 
   function exportGame(): SavedGame {
@@ -155,16 +152,20 @@ export async function initPuzzle(
     const savedGame = checkSavedGame(value)
     current = createCurrentGame(savedGame.grid, savedGame)
     panZoom.resetView()
-    notifyGameChange()
+    gameChange.notify()
   }
 
   function getGrid(): PuzzleGrid {
     return { ...current.grid }
   }
 
-  function onGameChange(listener: GameChangeListener) {
-    gameChangeListeners.push(listener)
+  return {
+    startNewGame,
+    exportGame,
+    importGame,
+    getGrid,
+    centerCamera: panZoom.resetView,
+    onGameChange: gameChange.listen,
+    onComplete: completion.listen,
   }
-
-  return { startNewGame, exportGame, importGame, getGrid, onGameChange }
 }

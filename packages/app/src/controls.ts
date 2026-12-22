@@ -1,79 +1,117 @@
-import { html, raw } from 'hono/html'
+import { html } from 'hono/html'
+import { icon } from './icon.ts'
 
-export const controls = html`<form id="debug" aria-label="Puzzle options">
-  <div class="fields">
-    <label>
-      Columns
-      <input name="columns" type="number" min="1" max="100" required disabled />
-    </label>
-    <label>
-      Rows
-      <input name="rows" type="number" min="1" max="100" required disabled />
-    </label>
-  </div>
-  <output name="pieceCount">Loading…</output>
-  <button name="newPuzzle" disabled>New puzzle</button>
-  <div class="fields">
-    <button name="exportGame" type="button" disabled>Export</button>
-    <button name="importGame" type="button" disabled>Import</button>
-  </div>
-  <input name="gameFile" type="file" accept=".json,application/json" hidden />
-</form>`
+const toolbar = html`<fieldset
+  id="toolbar"
+  role="group"
+  aria-label="Puzzle"
+  disabled
+  style="background-color: var(--ui-neutral-0);"
+>
+  <button
+    type="button"
+    class="ghost square"
+    command="show-modal"
+    commandfor="new-puzzle-dialog"
+    aria-label="New"
+    data-tooltip="bottom"
+  >
+    ${icon('file')}
+  </button>
+  <button
+    name="centerCamera"
+    type="button"
+    class="ghost square"
+    aria-label="Center"
+    data-tooltip="bottom"
+  >
+    ${icon('focus-centered')}
+  </button>
+</fieldset>`
 
-export const controlsStyle = raw(`
-  #debug {
-    position: fixed;
-    top: 1rem;
-    left: 1rem;
-    display: grid;
-    gap: 0.75rem;
-    width: 11rem;
-    padding: 1rem;
-    border-radius: 0.75rem;
-    background: white;
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1), 0 4px 16px rgb(0 0 0 / 0.15);
-    font: 0.875rem system-ui, sans-serif;
-  }
-  /* The panel is only the target when the url ends with #debug. */
-  #debug:not(:target) {
-    display: none;
-  }
-  #debug .fields {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-  }
-  #debug label {
-    display: grid;
-    gap: 0.25rem;
-  }
-  #debug input,
-  #debug button {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid #bbb;
-    border-radius: 0.375rem;
-    background: white;
-    color: black;
-    font: inherit;
-  }
-  #debug button {
-    cursor: pointer;
-  }
-  #debug button:hover {
-    background: #f2f2f2;
-  }
-  #debug button[name='newPuzzle'] {
-    border-color: #222;
-    background: #222;
-    color: white;
-  }
-  #debug :disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  #debug [hidden] {
-    display: none;
-  }
-`)
+const newPuzzleDialog = html`<dialog
+  id="new-puzzle-dialog"
+  closedby="any"
+  aria-labelledby="new-puzzle-title"
+>
+  <article class="card">
+    <form id="new-puzzle-form" method="dialog">
+      <section class="empty">
+        ${icon('puzzle')}
+        <h3 id="new-puzzle-title">New puzzle</h3>
+        <p>
+          Choose how many pieces to cut the picture into. This replaces your
+          current puzzle.
+        </p>
+        <div class="two-columns gap-2">
+          <label class="field">
+            <span>Columns</span>
+            <input name="columns" type="number" min="1" max="100" required />
+          </label>
+          <label class="field">
+            <span>Rows</span>
+            <input name="rows" type="number" min="1" max="100" required />
+          </label>
+        </div>
+        <output name="pieceCount"></output>
+        <footer class="two-columns gap-2">
+          <button
+            type="button"
+            class="outlined"
+            command="close"
+            commandfor="new-puzzle-dialog"
+          >
+            Cancel
+          </button>
+          <button value="confirm">Start</button>
+        </footer>
+      </section>
+    </form>
+  </article>
+</dialog>`
+
+const completedDialog = html`<dialog
+  id="completed-dialog"
+  closedby="closerequest"
+  aria-labelledby="completed-title"
+>
+  <article class="card secondary">
+    <section class="empty">
+      ${icon('confetti')}
+      <h3 id="completed-title">You finished the puzzle!</h3>
+      <p>
+        All <output name="completedPieceCount"></output> pieces are in place.
+      </p>
+      <footer>
+        <form method="dialog" class="flex gap-2">
+          <button class="outlined">Close</button>
+          <button value="confirm" autofocus>New puzzle</button>
+        </form>
+      </footer>
+    </section>
+  </article>
+</dialog>`
+
+export const controls = html`<div id="controls">
+  ${toolbar} ${newPuzzleDialog} ${completedDialog}
+</div>`
+
+export const errorToast = html`<div
+  id="error-toast"
+  popover="manual"
+  class="toast"
+  data-placement="bottom left"
+>
+  <article role="alert" class="destructive">
+    <strong id="error-message"></strong>
+    <button
+      type="button"
+      class="ghost square round"
+      aria-label="Dismiss"
+      popovertarget="error-toast"
+      popovertargetaction="hide"
+    >
+      ${icon('x')}
+    </button>
+  </article>
+</div>`

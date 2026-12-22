@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { createClientBundler } from './client-bundle.ts'
 import { createLiveReload } from './live-reload.ts'
 import { page } from './page.ts'
+import { uiStylesheetPath } from './ui-stylesheet.ts'
 
 const DEFAULT_PORT = 3000
 
@@ -26,6 +27,8 @@ app.get('/client.js', async (context) => {
     'Cache-Control': 'no-cache',
   })
 })
+
+app.get('/ui.css', serveStatic({ path: uiStylesheetPath }))
 
 const appDirectory = fileURLToPath(new URL('../', import.meta.url))
 

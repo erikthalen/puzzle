@@ -1,12 +1,13 @@
 import { initPuzzle, type PuzzleGrid } from 'core'
 import { enableAutoSave, restoreSavedGame } from './auto-save.ts'
 import { enableControls } from './controls.ts'
+import { showError } from './error-toast.ts'
 
 const IMAGE_URL = 'public/map-large.avif'
 const PUZZLE_GRID: PuzzleGrid = { columns: 10, rows: 8 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#canvas')!
-const errorMessage = document.querySelector<HTMLParagraphElement>('#message')!
+const loadingSpinner = document.querySelector<HTMLElement>('#loading')!
 
 try {
   const image = await loadImage(IMAGE_URL)
@@ -14,10 +15,11 @@ try {
 
   restoreSavedGame(puzzle)
   enableAutoSave(puzzle)
-  enableControls(puzzle, canvas)
+  enableControls(puzzle)
 } catch (error) {
-  console.error(error)
-  errorMessage.textContent = String(error)
+  showError(error)
+} finally {
+  loadingSpinner.remove()
 }
 
 async function loadImage(url: string): Promise<ImageBitmap> {

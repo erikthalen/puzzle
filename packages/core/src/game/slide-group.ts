@@ -1,3 +1,4 @@
+import { easeOut } from '../ease-out.ts'
 import type { Point } from '../point.ts'
 import type { PieceGroup } from './game-state.ts'
 
@@ -26,7 +27,7 @@ export function slideGroup(
       return
     }
 
-    const easedProgress = slowDownAtTheEnd(progress)
+    const easedProgress = easeOut(progress)
     group.offset = {
       x: start.x + (destination.x - start.x) * easedProgress,
       y: start.y + (destination.y - start.y) * easedProgress,
@@ -48,8 +49,4 @@ export function slideGroup(
   }
 
   return { finishNow }
-}
-
-function slowDownAtTheEnd(progress: number): number {
-  return 1 - (1 - progress) ** 3
 }
