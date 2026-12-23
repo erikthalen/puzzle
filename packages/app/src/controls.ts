@@ -1,12 +1,13 @@
 import { html } from 'hono/html'
 import { icon } from './icon.ts'
+import { pictures } from './pictures.ts'
 
 const toolbar = html`<fieldset
   id="toolbar"
   role="group"
   aria-label="Puzzle"
   disabled
-  style="background-color: var(--ui-neutral-0);"
+  style="background-color: var(--ui-neutral-0); border-radius: var(--ui-rounded-3);"
 >
   <button
     type="button"
@@ -29,6 +30,16 @@ const toolbar = html`<fieldset
   </button>
 </fieldset>`
 
+const pictureOptions = pictures.map(
+  ({ id, title, previewUrl }) =>
+    html`<option value="${id}">
+      <span class="picture-option flex-center-y gap-3">
+        <img class="picture-preview" src="${previewUrl}" alt="" />
+        <span>${title}</span>
+      </span>
+    </option>`,
+)
+
 const newPuzzleDialog = html`<dialog
   id="new-puzzle-dialog"
   closedby="any"
@@ -40,10 +51,20 @@ const newPuzzleDialog = html`<dialog
         ${icon('puzzle')}
         <h3 id="new-puzzle-title">New puzzle</h3>
         <p>
-          Choose how many pieces to cut the picture into. This replaces your
-          current puzzle.
+          Choose a picture and how many pieces to cut it into. This replaces
+          your current puzzle.
         </p>
         <div class="two-columns gap-2">
+          <label class="field all-columns">
+            <span>Picture</span>
+            <select name="picture">
+              <button>
+                <selectedcontent></selectedcontent>
+                ${icon('chevron-down')}
+              </button>
+              ${pictureOptions}
+            </select>
+          </label>
           <label class="field">
             <span>Columns</span>
             <input name="columns" type="number" min="1" max="100" required />

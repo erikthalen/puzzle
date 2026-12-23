@@ -35,6 +35,7 @@ export const page = ({ isLiveReloadEnabled }: PageOptions) =>
 
           html {
             scrollbar-gutter: auto;
+            color-scheme: light;
           }
           #canvas {
             position: fixed;
@@ -57,6 +58,18 @@ export const page = ({ isLiveReloadEnabled }: PageOptions) =>
             display: grid;
             grid-template-columns: 1fr 1fr;
             width: 16rem;
+          }
+          .all-columns {
+            grid-column: 1 / -1;
+          }
+          .picture-option {
+            text-align: left;
+          }
+          .picture-preview {
+            width: 4rem;
+            height: 3rem;
+            object-fit: cover;
+            border-radius: var(--ui-rounded-1);
           }
         </style>
         <script type="module" src="client.js"></script>

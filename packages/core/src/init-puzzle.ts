@@ -25,7 +25,8 @@ import type { Size } from './size.ts'
 const CONNECT_DISTANCE = 0.1
 
 export interface Puzzle {
-  startNewGame: (grid: PuzzleGrid) => void
+  // Keeps the current image when no new image is given.
+  startNewGame: (grid: PuzzleGrid, newImage?: ImageBitmap) => Promise<void>
   exportGame: () => SavedGame
   importGame: (savedGame: unknown) => void
   getGrid: () => PuzzleGrid
@@ -46,13 +47,13 @@ export async function initPuzzle(
   image: ImageBitmap,
   initialGrid: PuzzleGrid,
 ): Promise<Puzzle> {
-  const imageSize = { width: image.width, height: image.height }
   const gpu = await connectToGpu(canvas)
   const renderer = await createRenderer(gpu, image)
 
   const gameChange = createEvent()
   const completion = createEvent()
 
+  let imageSize: Size = { width: image.width, height: image.height }
   let current = createCurrentGame(initialGrid)
   let currentView: View = { panX: 0, panY: 0, zoom: 1 }
   let isDrawScheduled = false
@@ -63,15 +64,15 @@ export async function initPuzzle(
   ): CurrentGame {
     checkGrid(grid)
 
-    const pieces = createPieces(image.width, image.height, grid)
+    const pieces = createPieces(imageSize.width, imageSize.height, grid)
     const scrambled = scramblePieces(pieces, imageSize, grid)
     const state = savedGame
       ? restoreGameState(savedGame, pieces, imageSize)
       : createGameState(pieces, scrambled.offsets)
 
     const shortestSide = Math.min(
-      image.width / grid.columns,
-      image.height / grid.rows,
+      imageSize.width / grid.columns,
+      imageSize.height / grid.rows,
     )
     const connectDistance = shortestSide * CONNECT_DISTANCE
     const game = createGame(state, connectDistance, {
@@ -137,7 +138,14 @@ export async function initPuzzle(
     onDrop: () => current.game.drop(),
   })
 
-  function startNewGame(grid: PuzzleGrid) {
+  async function startNewGame(grid: PuzzleGrid, newImage?: ImageBitmap) {
+    checkGrid(grid)
+
+    if (newImage) {
+      await renderer.setImage(newImage)
+      imageSize = { width: newImage.width, height: newImage.height }
+    }
+
     current = createCurrentGame(grid)
     panZoom.resetView()
     gameChange.notify()

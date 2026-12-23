@@ -15,6 +15,7 @@ const SAMPLES_PER_PIXEL = 4
 const BACKGROUND_COLOR = { r: 1, g: 1, b: 1, a: 1 }
 
 export interface Renderer {
+  setImage: (image: ImageBitmap) => Promise<void>
   setMesh: (mesh: PieceMesh) => void
   resize: (width: number, height: number) => void
   draw: (state: GameState, camera: Float32Array<ArrayBuffer>) => void
@@ -29,7 +30,7 @@ export async function createRenderer(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
 
-  const imageTexture = await createImageTexture(device, image)
+  let imageTexture = await createImageTexture(device, image)
   const imageSampler = device.createSampler({
     magFilter: 'linear',
     minFilter: 'linear',
@@ -56,12 +57,28 @@ export async function createRenderer(
     })
   }
 
+  async function setImage(newImage: ImageBitmap) {
+    const newImageTexture = await createImageTexture(device, newImage)
+
+    imageTexture.destroy()
+    imageTexture = newImageTexture
+    updateBindGroup()
+  }
+
   function setMesh(mesh: PieceMesh) {
     if (pieceBuffers) {
       destroyPieceBuffers(pieceBuffers)
     }
 
     pieceBuffers = createPieceBuffers(device, mesh)
+    updateBindGroup()
+  }
+
+  function updateBindGroup() {
+    if (!pieceBuffers) {
+      return
+    }
+
     bindGroup = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
       entries: [
@@ -118,7 +135,7 @@ export async function createRenderer(
     device.queue.submit([commandBuffer])
   }
 
-  return { setMesh, resize, draw }
+  return { setImage, setMesh, resize, draw }
 }
 
 function collectPieceOffsets(state: GameState, pieceCount: number) {
