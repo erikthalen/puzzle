@@ -68,8 +68,7 @@ export const page = ({ isLiveReloadEnabled }: PageOptions) =>
           .picture-preview {
             width: 4rem;
             height: 3rem;
-            object-fit: cover;
-            border-radius: var(--ui-rounded-1);
+            object-fit: contain;
           }
         </style>
         <script type="module" src="client.js"></script>
